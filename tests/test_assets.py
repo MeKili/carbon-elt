@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 from carbon_elt.assets import (
     carbon_elt_job,
     carbon_intensity_readings,
+    data_quality_checks,
     dbt_models,
     generation_mix_readings,
     load_warehouse,
@@ -125,3 +126,23 @@ def test_carbon_elt_job_definition() -> None:
     assert carbon_elt_job.name == "carbon_elt_pipeline"
     assert carbon_elt_job.description is not None
     assert "ELT" in carbon_elt_job.description
+
+
+def test_data_quality_checks_asset() -> None:
+    """Validate data quality checks after dbt models run."""
+    mock_conn = MagicMock()
+    mock_stats = {
+        "raw_national_intensity": MagicMock(row_count=100),
+        "raw_generation": MagicMock(row_count=200),
+        "raw_regional_intensity": MagicMock(row_count=150),
+    }
+    dbt_result = {"status": "success", "output": ""}
+    with (
+        patch("carbon_elt.assets.get_connection", return_value=mock_conn),
+        patch("carbon_elt.assets.get_all_stats", return_value=mock_stats),
+        patch("carbon_elt.assets.is_data_fresh", return_value=True),
+    ):
+        result = data_quality_checks(dbt_result)
+        assert all(result.values())
+        assert len(result) == 3
+        mock_conn.close.assert_called_once()
