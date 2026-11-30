@@ -25,7 +25,8 @@ def init_schema(conn: duckdb.DuckDBPyConnection) -> None:
             valid_to   TIMESTAMP,
             forecast   INTEGER,
             actual     INTEGER,
-            index      VARCHAR
+            index      VARCHAR,
+            PRIMARY KEY (valid_from, valid_to)
         )
         """
     )
@@ -41,7 +42,8 @@ def init_schema(conn: duckdb.DuckDBPyConnection) -> None:
             valid_from TIMESTAMP,
             valid_to   TIMESTAMP,
             fuel_type  VARCHAR,
-            percentage DOUBLE
+            percentage DOUBLE,
+            PRIMARY KEY (valid_from, valid_to, fuel_type)
         )
         """
     )
@@ -65,7 +67,8 @@ def init_schema(conn: duckdb.DuckDBPyConnection) -> None:
             region_code VARCHAR,
             forecast   INTEGER,
             actual     INTEGER,
-            index      VARCHAR
+            index      VARCHAR,
+            PRIMARY KEY (valid_from, valid_to, region_code)
         )
         """
     )
@@ -88,14 +91,8 @@ def load_readings(conn: duckdb.DuckDBPyConnection, readings: list[IntensityReadi
     if not readings:
         return 0
     rows = [(r.valid_from, r.valid_to, r.forecast, r.actual, r.index) for r in readings]
-    time_windows = set((r[0], r[1]) for r in rows)
-    for valid_from, valid_to in time_windows:
-        conn.execute(
-            f"DELETE FROM {RAW_TABLE} WHERE valid_from = ? AND valid_to = ?",
-            [valid_from, valid_to],
-        )
     conn.executemany(
-        f"INSERT INTO {RAW_TABLE} (valid_from, valid_to, forecast, actual, index) "
+        f"INSERT OR REPLACE INTO {RAW_TABLE} (valid_from, valid_to, forecast, actual, index) "
         "VALUES (?, ?, ?, ?, ?)",
         rows,
     )
@@ -107,14 +104,9 @@ def load_generation(conn: duckdb.DuckDBPyConnection, readings: list[GenerationRe
     if not readings:
         return 0
     rows = [(r.valid_from, r.valid_to, r.fuel_type, r.percentage) for r in readings]
-    time_windows = set((r[0], r[1]) for r in rows)
-    for valid_from, valid_to in time_windows:
-        conn.execute(
-            f"DELETE FROM {RAW_GENERATION_TABLE} WHERE valid_from = ? AND valid_to = ?",
-            [valid_from, valid_to],
-        )
     conn.executemany(
-        f"INSERT INTO {RAW_GENERATION_TABLE} (valid_from, valid_to, fuel_type, percentage) "
+        f"INSERT OR REPLACE INTO {RAW_GENERATION_TABLE} "
+        "(valid_from, valid_to, fuel_type, percentage) "
         "VALUES (?, ?, ?, ?)",
         rows,
     )
@@ -131,14 +123,8 @@ def load_regional_intensity(
     rows = [
         (r.valid_from, r.valid_to, r.region_code, r.forecast, r.actual, r.index) for r in readings
     ]
-    time_windows = set((r[0], r[1]) for r in rows)
-    for valid_from, valid_to in time_windows:
-        conn.execute(
-            f"DELETE FROM {RAW_REGIONAL_TABLE} WHERE valid_from = ? AND valid_to = ?",
-            [valid_from, valid_to],
-        )
     conn.executemany(
-        f"INSERT INTO {RAW_REGIONAL_TABLE} "
+        f"INSERT OR REPLACE INTO {RAW_REGIONAL_TABLE} "
         "(valid_from, valid_to, region_code, forecast, actual, index) "
         "VALUES (?, ?, ?, ?, ?, ?)",
         rows,

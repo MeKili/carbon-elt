@@ -9,7 +9,7 @@ from carbon_elt.warehouse import RAW_TABLE, get_connection, init_schema, load_re
 
 
 def test_stg_national_intensity_deduplication() -> None:
-    """Test that the staging model correctly deduplicates readings."""
+    """Test that loading handles duplicate time-windows idempotently."""
     conn = get_connection(":memory:")
     init_schema(conn)
 
@@ -40,30 +40,19 @@ def test_stg_national_intensity_deduplication() -> None:
     load_readings(conn, readings)
 
     result = conn.execute(f"SELECT COUNT(*) FROM {RAW_TABLE}").fetchone()
-    assert result and result[0] == 3, "Raw table should have all 3 readings"
+    assert result and result[0] == 2, "Raw table should deduplicate by time-window"
 
     stg_query = """
-    with deduplicated as (
-        select
-            valid_from,
-            valid_to,
-            forecast,
-            actual,
-            index,
-            row_number() over (partition by valid_from, valid_to order by valid_from) as dedup_rank
-        from raw_national_intensity
-    )
     select
         valid_from,
         valid_to,
         forecast,
         actual,
         index
-    from deduplicated
-    where dedup_rank = 1
+    from raw_national_intensity
     """
     stg_result = conn.execute(stg_query).fetchall()
-    assert len(stg_result) == 2, "Staging view should have 2 deduplicated readings"
+    assert len(stg_result) == 2, "Staging should have 2 unique readings"
 
     conn.close()
 
