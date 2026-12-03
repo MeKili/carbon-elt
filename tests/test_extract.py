@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
 
 import httpx
@@ -9,6 +10,9 @@ import pytest
 
 from carbon_elt.extract import (
     _fetch_with_retry,
+    filter_generation_readings,
+    filter_intensity_readings,
+    filter_regional_intensity_readings,
     parse_generation,
     parse_intensity,
     parse_regional_intensity,
@@ -256,3 +260,34 @@ def test_fetch_with_retry_raises_immediately_on_client_error(mock_get: MagicMock
         _fetch_with_retry("http://example.com", timeout=5.0)
 
     assert mock_get.call_count == 1
+
+
+def test_filter_intensity_readings_includes_all_without_min_timestamp() -> None:
+    """Filter with no min_timestamp returns all readings."""
+    readings = parse_intensity(SAMPLE_PAYLOAD)
+    filtered = filter_intensity_readings(readings)
+    assert len(filtered) == len(readings)
+
+
+def test_filter_intensity_readings_excludes_older_readings() -> None:
+    """Filter excludes readings before the min_timestamp."""
+    readings = parse_intensity(SAMPLE_PAYLOAD)
+    min_time = datetime(2026, 1, 20, 12, 30, 0, tzinfo=UTC)
+    filtered = filter_intensity_readings(readings, min_time)
+    assert len(filtered) == 0
+
+
+def test_filter_generation_readings_includes_matching_records() -> None:
+    """Filter generation readings by minimum timestamp."""
+    readings = parse_generation(SAMPLE_GENERATION_PAYLOAD)
+    min_time = datetime(2026, 1, 20, 12, 0, 0, tzinfo=UTC)
+    filtered = filter_generation_readings(readings, min_time)
+    assert len(filtered) == len(readings)
+
+
+def test_filter_regional_intensity_readings_includes_matching_records() -> None:
+    """Filter regional intensity readings by minimum timestamp."""
+    readings = parse_regional_intensity(SAMPLE_REGIONAL_PAYLOAD)
+    min_time = datetime(2026, 1, 20, 11, 0, 0, tzinfo=UTC)
+    filtered = filter_regional_intensity_readings(readings, min_time)
+    assert len(filtered) == len(readings)

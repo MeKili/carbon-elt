@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -55,12 +56,24 @@ def parse_intensity(payload: dict[str, Any]) -> list[IntensityReading]:
     return readings
 
 
-def fetch_national_intensity(settings: Settings | None = None) -> list[IntensityReading]:
-    """Fetch the current national carbon-intensity readings from the API."""
+def filter_intensity_readings(
+    readings: list[IntensityReading], min_timestamp: datetime | None = None
+) -> list[IntensityReading]:
+    """Filter intensity readings to only include those after min_timestamp."""
+    if min_timestamp is None:
+        return readings
+    return [r for r in readings if r.valid_from >= min_timestamp]
+
+
+def fetch_national_intensity(
+    settings: Settings | None = None, since: datetime | None = None
+) -> list[IntensityReading]:
+    """Fetch national intensity readings; optionally filter to only records since a timestamp."""
     settings = settings or get_settings()
     url = f"{settings.carbon_api_base_url}/intensity"
     response = _fetch_with_retry(url, settings.request_timeout_seconds)
-    return parse_intensity(response.json())
+    readings = parse_intensity(response.json())
+    return filter_intensity_readings(readings, since)
 
 
 def parse_generation(payload: dict[str, Any]) -> list[GenerationReading]:
@@ -84,12 +97,24 @@ def parse_generation(payload: dict[str, Any]) -> list[GenerationReading]:
     return readings
 
 
-def fetch_generation(settings: Settings | None = None) -> list[GenerationReading]:
-    """Fetch the current generation mix from the API."""
+def filter_generation_readings(
+    readings: list[GenerationReading], min_timestamp: datetime | None = None
+) -> list[GenerationReading]:
+    """Filter generation readings to only include those after min_timestamp."""
+    if min_timestamp is None:
+        return readings
+    return [r for r in readings if r.valid_from >= min_timestamp]
+
+
+def fetch_generation(
+    settings: Settings | None = None, since: datetime | None = None
+) -> list[GenerationReading]:
+    """Fetch generation mix data; optionally filter to only records since a timestamp."""
     settings = settings or get_settings()
     url = f"{settings.carbon_api_base_url}/generation"
     response = _fetch_with_retry(url, settings.request_timeout_seconds)
-    return parse_generation(response.json())
+    readings = parse_generation(response.json())
+    return filter_generation_readings(readings, since)
 
 
 def parse_regional_intensity(payload: dict[str, Any]) -> list[RegionalIntensityReading]:
@@ -113,9 +138,21 @@ def parse_regional_intensity(payload: dict[str, Any]) -> list[RegionalIntensityR
     return readings
 
 
-def fetch_regional_intensity(settings: Settings | None = None) -> list[RegionalIntensityReading]:
-    """Fetch regional carbon-intensity readings from the API."""
+def filter_regional_intensity_readings(
+    readings: list[RegionalIntensityReading], min_timestamp: datetime | None = None
+) -> list[RegionalIntensityReading]:
+    """Filter regional intensity readings to only include those after min_timestamp."""
+    if min_timestamp is None:
+        return readings
+    return [r for r in readings if r.valid_from >= min_timestamp]
+
+
+def fetch_regional_intensity(
+    settings: Settings | None = None, since: datetime | None = None
+) -> list[RegionalIntensityReading]:
+    """Fetch regional intensity data; optionally filter to only records since a timestamp."""
     settings = settings or get_settings()
     url = f"{settings.carbon_api_base_url}/regional"
     response = _fetch_with_retry(url, settings.request_timeout_seconds)
-    return parse_regional_intensity(response.json())
+    readings = parse_regional_intensity(response.json())
+    return filter_regional_intensity_readings(readings, since)
