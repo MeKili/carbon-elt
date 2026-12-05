@@ -11,13 +11,24 @@ import httpx
 from carbon_elt.config import Settings, get_settings
 from carbon_elt.models import GenerationReading, IntensityReading, RegionalIntensityReading
 
+_http_client: httpx.Client | None = None
+
+
+def _get_http_client() -> httpx.Client:
+    """Get or create a persistent HTTP client for connection pooling."""
+    global _http_client
+    if _http_client is None:
+        _http_client = httpx.Client()
+    return _http_client
+
 
 def _fetch_with_retry(url: str, timeout: float, max_retries: int = 3) -> httpx.Response:
     """Fetch a URL with exponential backoff retry on transient errors."""
+    client = _get_http_client()
     last_error: Exception | None = None
     for attempt in range(max_retries):
         try:
-            response = httpx.get(url, timeout=timeout)
+            response = client.get(url, timeout=timeout)
             response.raise_for_status()
             return response
         except (httpx.TimeoutException, httpx.ConnectError) as e:

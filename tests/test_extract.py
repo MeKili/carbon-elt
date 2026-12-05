@@ -205,61 +205,71 @@ def test_parse_regional_intensity_rejects_invalid_index() -> None:
         parse_regional_intensity(payload)
 
 
-@patch("carbon_elt.extract.httpx.get")
-def test_fetch_with_retry_succeeds_on_first_try(mock_get: MagicMock) -> None:
+@patch("carbon_elt.extract._get_http_client")
+def test_fetch_with_retry_succeeds_on_first_try(mock_get_client: MagicMock) -> None:
     """Fetch succeeds immediately on first request."""
     mock_response = MagicMock()
     mock_response.json.return_value = {"data": []}
-    mock_get.return_value = mock_response
+    mock_client = MagicMock()
+    mock_client.get.return_value = mock_response
+    mock_get_client.return_value = mock_client
 
     response = _fetch_with_retry("http://example.com", timeout=5.0)
     assert response == mock_response
-    assert mock_get.call_count == 1
+    assert mock_client.get.call_count == 1
 
 
 @patch("carbon_elt.extract.time.sleep")
-@patch("carbon_elt.extract.httpx.get")
+@patch("carbon_elt.extract._get_http_client")
 def test_fetch_with_retry_succeeds_after_timeout(
-    mock_get: MagicMock, mock_sleep: MagicMock
+    mock_get_client: MagicMock, mock_sleep: MagicMock
 ) -> None:
     """Fetch succeeds after retrying on timeout."""
     mock_response = MagicMock()
-    mock_get.side_effect = [
+    mock_client = MagicMock()
+    mock_client.get.side_effect = [
         httpx.TimeoutException("timeout"),
         httpx.TimeoutException("timeout"),
         mock_response,
     ]
+    mock_get_client.return_value = mock_client
 
     response = _fetch_with_retry("http://example.com", timeout=5.0, max_retries=3)
     assert response == mock_response
-    assert mock_get.call_count == 3
+    assert mock_client.get.call_count == 3
     assert mock_sleep.call_count == 2
 
 
-@patch("carbon_elt.extract.httpx.get")
-def test_fetch_with_retry_fails_after_max_retries(mock_get: MagicMock) -> None:
+@patch("carbon_elt.extract._get_http_client")
+def test_fetch_with_retry_fails_after_max_retries(mock_get_client: MagicMock) -> None:
     """Raise error after exhausting retry attempts."""
-    mock_get.side_effect = httpx.TimeoutException("timeout")
+    mock_client = MagicMock()
+    mock_client.get.side_effect = httpx.TimeoutException("timeout")
+    mock_get_client.return_value = mock_client
 
     with pytest.raises(httpx.TimeoutException):
         _fetch_with_retry("http://example.com", timeout=5.0, max_retries=2)
 
-    assert mock_get.call_count == 2
+    assert mock_client.get.call_count == 2
 
 
-@patch("carbon_elt.extract.httpx.get")
-def test_fetch_with_retry_raises_immediately_on_client_error(mock_get: MagicMock) -> None:
+@patch("carbon_elt.extract._get_http_client")
+def test_fetch_with_retry_raises_immediately_on_client_error(
+    mock_get_client: MagicMock,
+) -> None:
     """Raise immediately on 4xx/5xx client errors without retrying."""
     response = MagicMock()
     response.status_code = 404
-    mock_get.side_effect = httpx.HTTPStatusError(
+    mock_client = MagicMock()
+    mock_client.get.side_effect = httpx.HTTPStatusError(
         "not found", request=MagicMock(), response=response
     )
+    mock_get_client.return_value = mock_client
 
     with pytest.raises(httpx.HTTPStatusError):
         _fetch_with_retry("http://example.com", timeout=5.0)
 
-    assert mock_get.call_count == 1
+    assert mock_client.get.call_count == 1
 
 
 def test_filter_intensity_readings_includes_all_without_min_timestamp() -> None:
