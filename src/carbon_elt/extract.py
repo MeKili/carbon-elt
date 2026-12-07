@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import atexit
 import time
 from datetime import datetime
 from typing import Any
@@ -14,11 +15,20 @@ from carbon_elt.models import GenerationReading, IntensityReading, RegionalInten
 _http_client: httpx.Client | None = None
 
 
+def _cleanup_http_client() -> None:
+    """Close the HTTP client and release its resources."""
+    global _http_client
+    if _http_client is not None:
+        _http_client.close()
+        _http_client = None
+
+
 def _get_http_client() -> httpx.Client:
     """Get or create a persistent HTTP client for connection pooling."""
     global _http_client
     if _http_client is None:
         _http_client = httpx.Client()
+        atexit.register(_cleanup_http_client)
     return _http_client
 
 

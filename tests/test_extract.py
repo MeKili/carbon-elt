@@ -301,3 +301,13 @@ def test_filter_regional_intensity_readings_includes_matching_records() -> None:
     min_time = datetime(2026, 1, 20, 11, 0, 0, tzinfo=UTC)
     filtered = filter_regional_intensity_readings(readings, min_time)
     assert len(filtered) == len(readings)
+
+
+def test_cleanup_http_client_resets_client() -> None:
+    """Verify cleanup function closes and resets the HTTP client."""
+    import carbon_elt.extract as extract_module
+    from carbon_elt.extract import _cleanup_http_client
+
+    extract_module._http_client = MagicMock()
+    _cleanup_http_client()
+    assert extract_module._http_client is None
