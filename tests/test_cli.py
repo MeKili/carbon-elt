@@ -14,6 +14,7 @@ from carbon_elt.cli import (
     cmd_load_generation,
     cmd_load_regional,
     cmd_regions,
+    cmd_run_full,
     cmd_seed,
     cmd_status,
     cmd_test,
@@ -330,4 +331,61 @@ def test_main_with_regions_command() -> None:
     with patch("carbon_elt.cli.cmd_regions") as mock_cmd:
         mock_cmd.return_value = 0
         result = main(["regions"])
+        assert result == 0
+
+
+def test_cmd_run_full_orchestrates_pipeline() -> None:
+    """Test that run-full command runs load, transform, and test in sequence."""
+    with (
+        patch("carbon_elt.cli.cmd_load") as mock_load,
+        patch("carbon_elt.cli.cmd_transform") as mock_transform,
+        patch("carbon_elt.cli.cmd_test") as mock_test,
+    ):
+        mock_load.return_value = 0
+        mock_transform.return_value = 0
+        mock_test.return_value = 0
+
+        result = cmd_run_full(MagicMock())
+        assert result == 0
+        mock_load.assert_called_once()
+        mock_transform.assert_called_once()
+        mock_test.assert_called_once()
+
+
+def test_cmd_run_full_stops_on_load_failure() -> None:
+    """Test that run-full stops on load failure."""
+    with (
+        patch("carbon_elt.cli.cmd_load") as mock_load,
+        patch("carbon_elt.cli.cmd_transform") as mock_transform,
+        patch("carbon_elt.cli.cmd_test") as mock_test,
+    ):
+        mock_load.return_value = 1
+        result = cmd_run_full(MagicMock())
+        assert result == 1
+        mock_load.assert_called_once()
+        mock_transform.assert_not_called()
+        mock_test.assert_not_called()
+
+
+def test_cmd_run_full_stops_on_transform_failure() -> None:
+    """Test that run-full stops on transform failure."""
+    with (
+        patch("carbon_elt.cli.cmd_load") as mock_load,
+        patch("carbon_elt.cli.cmd_transform") as mock_transform,
+        patch("carbon_elt.cli.cmd_test") as mock_test,
+    ):
+        mock_load.return_value = 0
+        mock_transform.return_value = 1
+        result = cmd_run_full(MagicMock())
+        assert result == 1
+        mock_load.assert_called_once()
+        mock_transform.assert_called_once()
+        mock_test.assert_not_called()
+
+
+def test_main_with_run_full_command() -> None:
+    """Test main function with run-full command."""
+    with patch("carbon_elt.cli.cmd_run_full") as mock_cmd:
+        mock_cmd.return_value = 0
+        result = main(["run-full"])
         assert result == 0

@@ -168,6 +168,27 @@ def cmd_regions(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_run_full(args: argparse.Namespace) -> int:
+    """Run the complete pipeline: load data, transform with dbt, and run tests."""
+    print("Loading data from API...")
+    load_result = cmd_load(args)
+    if load_result != 0:
+        return load_result
+
+    print("\nTransforming data with dbt...")
+    transform_result = cmd_transform(args)
+    if transform_result != 0:
+        return transform_result
+
+    print("\nRunning data quality tests...")
+    test_result = cmd_test(args)
+    if test_result != 0:
+        return test_result
+
+    print("\n✓ Pipeline completed successfully!")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse arguments and run the requested command."""
     parser = argparse.ArgumentParser(
@@ -186,6 +207,7 @@ def main(argv: list[str] | None = None) -> int:
     subparsers.add_parser("seed", help="load reference data from dbt seeds")
     subparsers.add_parser("transform", help="run dbt models to transform raw data")
     subparsers.add_parser("test", help="run dbt tests to validate data constraints")
+    subparsers.add_parser("run-full", help="run complete pipeline: load, transform, test")
 
     args = parser.parse_args(argv)
 
@@ -200,6 +222,7 @@ def main(argv: list[str] | None = None) -> int:
         "seed": cmd_seed,
         "transform": cmd_transform,
         "test": cmd_test,
+        "run-full": cmd_run_full,
     }
 
     if not args.command:
