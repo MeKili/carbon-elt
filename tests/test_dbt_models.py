@@ -161,3 +161,70 @@ def test_mart_daily_intensity_aggregation() -> None:
     assert day2[3] == 1, "Day 2 should have 1 reading"
 
     conn.close()
+
+
+def test_mart_index_time_share_calculation() -> None:
+    """Test that mart_index_time_share correctly calculates index time distribution."""
+    conn = get_connection(":memory:")
+    init_schema(conn)
+
+    base_date = datetime(2024, 1, 1, 0, 0, 0, tzinfo=UTC)
+    readings = [
+        IntensityReading(
+            valid_from=base_date,
+            valid_to=base_date + timedelta(minutes=30),
+            forecast=100,
+            actual=105,
+            index="low",
+        ),
+        IntensityReading(
+            valid_from=base_date + timedelta(minutes=30),
+            valid_to=base_date + timedelta(hours=1),
+            forecast=110,
+            actual=115,
+            index="low",
+        ),
+        IntensityReading(
+            valid_from=base_date + timedelta(hours=1),
+            valid_to=base_date + timedelta(hours=1, minutes=30),
+            forecast=120,
+            actual=125,
+            index="moderate",
+        ),
+        IntensityReading(
+            valid_from=base_date + timedelta(hours=1, minutes=30),
+            valid_to=base_date + timedelta(hours=2),
+            forecast=140,
+            actual=145,
+            index="high",
+        ),
+    ]
+    load_readings(conn, readings)
+
+    index_share_query = """
+    select
+        date(valid_from) as intensity_date,
+        index,
+        count(*) as reading_count,
+        round(
+            100.0 * count(*) / sum(count(*)) over (partition by date(valid_from)),
+            1
+        ) as pct_of_day
+    from raw_national_intensity
+    where actual is not null
+    group by date(valid_from), index
+    order by intensity_date desc, pct_of_day desc
+    """
+    result = conn.execute(index_share_query).fetchall()
+    assert len(result) == 3, "Should have 3 index categories for the day"
+
+    low_row = result[0]
+    assert low_row[1] == "low", "First row should be low index (highest percentage)"
+    assert low_row[2] == 2, "Low index should have 2 readings"
+    assert low_row[3] == 50.0, "Low index should be 50% of the day"
+
+    index_counts = {row[1]: (row[2], row[3]) for row in result[1:]}
+    assert index_counts["moderate"] == (1, 25.0), "Moderate should have 1 reading at 25%"
+    assert index_counts["high"] == (1, 25.0), "High should have 1 reading at 25%"
+
+    conn.close()

@@ -21,3 +21,23 @@ models:
         description: Number of half-hourly readings in the daily aggregate
         tests:
           - not_null
+
+  - name: mart_index_time_share
+    description: Daily breakdown of time spent at each carbon intensity index level
+    columns:
+      - name: intensity_date
+        description: Date of the daily breakdown (UTC)
+        tests:
+          - not_null
+      - name: index
+        description: Carbon intensity index level (low, moderate, high, very_high, unknown)
+        tests:
+          - not_null
+      - name: reading_count
+        description: Number of half-hourly readings at this index level for the day
+        tests:
+          - not_null
+      - name: pct_of_day
+        description: Percentage of the day's readings at this index level (0-100)
+        tests:
+          - not_null
