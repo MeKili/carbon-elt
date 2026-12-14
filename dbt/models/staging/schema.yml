@@ -17,6 +17,32 @@ sources:
             description: Actual carbon intensity (gCO₂/kWh)
           - name: index
             description: Index category (low, moderate, high, very_high, unknown)
+      - name: raw_generation
+        description: Generation mix by fuel type at half-hourly intervals
+        columns:
+          - name: valid_from
+            description: Start of the half-hour window (UTC)
+          - name: valid_to
+            description: End of the half-hour window (UTC)
+          - name: fuel_type
+            description: Fuel source type (e.g. wind, gas, coal, nuclear)
+          - name: percentage
+            description: Percentage of grid supply from this fuel type
+      - name: raw_regional_intensity
+        description: Regional carbon-intensity readings at half-hourly intervals by UK region
+        columns:
+          - name: valid_from
+            description: Start of the half-hour window (UTC)
+          - name: valid_to
+            description: End of the half-hour window (UTC)
+          - name: region_code
+            description: Regional identifier (e.g. N, E, SE)
+          - name: forecast
+            description: Forecast carbon intensity (gCO₂/kWh)
+          - name: actual
+            description: Actual carbon intensity (gCO₂/kWh)
+          - name: index
+            description: Index category (low, moderate, high, very_high, unknown)
 
 models:
   - name: stg_national_intensity
@@ -28,6 +54,52 @@ models:
           - not_null
       - name: valid_to
         description: End of the half-hour window (UTC)
+        tests:
+          - not_null
+      - name: forecast
+        description: Forecast carbon intensity (gCO₂/kWh)
+      - name: actual
+        description: Actual carbon intensity (gCO₂/kWh)
+      - name: index
+        description: Index category
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['low', 'moderate', 'high', 'very_high', 'unknown']
+
+  - name: stg_generation
+    description: Staging view of generation mix by fuel type
+    columns:
+      - name: valid_from
+        description: Start of the half-hour window (UTC)
+        tests:
+          - not_null
+      - name: valid_to
+        description: End of the half-hour window (UTC)
+        tests:
+          - not_null
+      - name: fuel_type
+        description: Fuel source type (e.g. wind, gas, coal, nuclear)
+        tests:
+          - not_null
+      - name: percentage
+        description: Percentage of grid supply from this fuel type (0-100)
+        tests:
+          - not_null
+
+  - name: stg_regional_intensity
+    description: Staging view of regional carbon-intensity readings
+    columns:
+      - name: valid_from
+        description: Start of the half-hour window (UTC)
+        tests:
+          - not_null
+      - name: valid_to
+        description: End of the half-hour window (UTC)
+        tests:
+          - not_null
+      - name: region_code
+        description: Regional identifier (e.g. N, E, SE)
         tests:
           - not_null
       - name: forecast

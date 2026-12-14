@@ -41,3 +41,43 @@ models:
         description: Percentage of the day's readings at this index level (0-100)
         tests:
           - not_null
+
+  - name: mart_daily_generation_mix
+    description: Daily average generation mix by fuel type
+    columns:
+      - name: generation_date
+        description: Date of the daily aggregate (UTC)
+        tests:
+          - not_null
+      - name: fuel_type
+        description: Fuel source type (wind, gas, coal, nuclear, etc.)
+        tests:
+          - not_null
+      - name: avg_percentage
+        description: Average percentage of grid supply from this fuel type
+        tests:
+          - not_null
+
+  - name: mart_regional_daily_intensity
+    description: Daily average carbon intensity aggregated by UK region
+    columns:
+      - name: intensity_date
+        description: Date of the daily aggregate (UTC)
+        tests:
+          - not_null
+      - name: region_code
+        description: Regional identifier (e.g. N, E, SE, NW, SW)
+        tests:
+          - not_null
+      - name: avg_actual_intensity
+        description: Average actual carbon intensity for the region and day (gCO₂/kWh)
+        tests:
+          - not_null
+      - name: avg_forecast_intensity
+        description: Average forecast carbon intensity for the region and day (gCO₂/kWh)
+        tests:
+          - not_null
+      - name: reading_count
+        description: Number of half-hourly readings in the daily aggregate
+        tests:
+          - not_null
