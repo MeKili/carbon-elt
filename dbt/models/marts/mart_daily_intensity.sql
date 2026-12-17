@@ -1,8 +1,15 @@
-{{ config(
+{{
+  config(
     materialized='table',
-    tags=['marts']
-) }}
+    tags=['marts'],
+    doc = 'Daily aggregate of national carbon intensity readings. Averages forecasted and actual '
+          'values across all half-hourly intervals in each day.'
+  )
+}}
 
+-- Aggregate half-hourly intensity readings to daily averages.
+-- Only includes records with actual intensity values to ensure data quality.
+-- Results ordered by most recent date first for typical query patterns.
 select
     date(valid_from) as intensity_date,
     round(avg(cast(actual as float)), 1) as avg_actual_intensity,

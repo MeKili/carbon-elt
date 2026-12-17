@@ -1,9 +1,16 @@
-{{ config(
+{{
+  config(
     materialized='incremental',
     unique_key=['intensity_date', 'region_code'],
-    on_schema_change='fail'
-) }}
+    on_schema_change='fail',
+    doc = 'Daily average carbon intensity aggregated by UK region. Enables regional analysis '
+          'of carbon intensity trends and cross-region comparisons.'
+  )
+}}
 
+-- Daily regional carbon intensity aggregates for all UK regions.
+-- Incremental: processes only new dates per region-date combination.
+-- Excludes records without actual readings to maintain data quality.
 select
     date(valid_from) as intensity_date,
     region_code,

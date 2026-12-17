@@ -1,8 +1,14 @@
-{{ config(
+{{
+  config(
     materialized='table',
-    tags=['marts']
-) }}
+    tags=['marts'],
+    doc = 'Daily breakdown of time spent at each carbon intensity index level (low, moderate, '
+          'high, very_high, unknown). Useful for understanding grid carbon profile by intensity band.'
+  )
+}}
 
+-- Calculate daily proportion of half-hourly readings at each intensity index level.
+-- Uses window function to compute percentage of day for each index category.
 select
     date(valid_from) as intensity_date,
     index,

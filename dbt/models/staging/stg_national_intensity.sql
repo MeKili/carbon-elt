@@ -1,7 +1,13 @@
-{{ config(
-    tags=['staging']
-) }}
+{{
+  config(
+    tags=['staging'],
+    doc = 'Staging layer for national carbon-intensity readings. Removes duplicate half-hourly '
+          'windows (keeping first occurrence) and prepares data for downstream transformations.'
+  )
+}}
 
+-- Remove duplicates by keeping only the first occurrence of each time window.
+-- Uses row_number() window function; duplicates can occur during reloads.
 with deduplicated as (
     select
         valid_from,
