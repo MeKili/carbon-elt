@@ -5,14 +5,12 @@ from __future__ import annotations
 import atexit
 import time
 from datetime import datetime
-from typing import Any, TypeVar
+from typing import Any
 
 import httpx
 
 from carbon_elt.config import Settings, get_settings
 from carbon_elt.models import GenerationReading, IntensityReading, RegionalIntensityReading
-
-ReadingType = TypeVar("ReadingType", IntensityReading, GenerationReading, RegionalIntensityReading)
 
 _http_client: httpx.Client | None = None
 
@@ -79,9 +77,9 @@ def parse_intensity(payload: dict[str, Any]) -> list[IntensityReading]:
     return readings
 
 
-def _filter_readings(
-    readings: list[ReadingType], min_timestamp: datetime | None = None
-) -> list[ReadingType]:
+def _filter_readings[T: (IntensityReading, GenerationReading, RegionalIntensityReading)](
+    readings: list[T], min_timestamp: datetime | None = None
+) -> list[T]:
     """Filter readings to only include those after min_timestamp."""
     if min_timestamp is None:
         return readings
