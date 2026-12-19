@@ -5,12 +5,14 @@ from __future__ import annotations
 import atexit
 import time
 from datetime import datetime
-from typing import Any
+from typing import Any, TypeVar
 
 import httpx
 
 from carbon_elt.config import Settings, get_settings
 from carbon_elt.models import GenerationReading, IntensityReading, RegionalIntensityReading
+
+ReadingType = TypeVar("ReadingType", IntensityReading, GenerationReading, RegionalIntensityReading)
 
 _http_client: httpx.Client | None = None
 
@@ -77,13 +79,20 @@ def parse_intensity(payload: dict[str, Any]) -> list[IntensityReading]:
     return readings
 
 
+def _filter_readings(
+    readings: list[ReadingType], min_timestamp: datetime | None = None
+) -> list[ReadingType]:
+    """Filter readings to only include those after min_timestamp."""
+    if min_timestamp is None:
+        return readings
+    return [r for r in readings if r.valid_from >= min_timestamp]
+
+
 def filter_intensity_readings(
     readings: list[IntensityReading], min_timestamp: datetime | None = None
 ) -> list[IntensityReading]:
     """Filter intensity readings to only include those after min_timestamp."""
-    if min_timestamp is None:
-        return readings
-    return [r for r in readings if r.valid_from >= min_timestamp]
+    return _filter_readings(readings, min_timestamp)
 
 
 def fetch_national_intensity(
@@ -94,7 +103,7 @@ def fetch_national_intensity(
     url = f"{settings.carbon_api_base_url}/intensity"
     response = _fetch_with_retry(url, settings.request_timeout_seconds)
     readings = parse_intensity(response.json())
-    return filter_intensity_readings(readings, since)
+    return _filter_readings(readings, since)
 
 
 def parse_generation(payload: dict[str, Any]) -> list[GenerationReading]:
@@ -122,9 +131,7 @@ def filter_generation_readings(
     readings: list[GenerationReading], min_timestamp: datetime | None = None
 ) -> list[GenerationReading]:
     """Filter generation readings to only include those after min_timestamp."""
-    if min_timestamp is None:
-        return readings
-    return [r for r in readings if r.valid_from >= min_timestamp]
+    return _filter_readings(readings, min_timestamp)
 
 
 def fetch_generation(
@@ -135,7 +142,7 @@ def fetch_generation(
     url = f"{settings.carbon_api_base_url}/generation"
     response = _fetch_with_retry(url, settings.request_timeout_seconds)
     readings = parse_generation(response.json())
-    return filter_generation_readings(readings, since)
+    return _filter_readings(readings, since)
 
 
 def parse_regional_intensity(payload: dict[str, Any]) -> list[RegionalIntensityReading]:
@@ -163,9 +170,7 @@ def filter_regional_intensity_readings(
     readings: list[RegionalIntensityReading], min_timestamp: datetime | None = None
 ) -> list[RegionalIntensityReading]:
     """Filter regional intensity readings to only include those after min_timestamp."""
-    if min_timestamp is None:
-        return readings
-    return [r for r in readings if r.valid_from >= min_timestamp]
+    return _filter_readings(readings, min_timestamp)
 
 
 def fetch_regional_intensity(
@@ -176,4 +181,4 @@ def fetch_regional_intensity(
     url = f"{settings.carbon_api_base_url}/regional"
     response = _fetch_with_retry(url, settings.request_timeout_seconds)
     readings = parse_regional_intensity(response.json())
-    return filter_regional_intensity_readings(readings, since)
+    return _filter_readings(readings, since)
