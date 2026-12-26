@@ -4,8 +4,8 @@ config-version: 2
 
 profile: carbon_elt
 
-model-paths: [models]
-test-paths: [tests/dbt]
+model-paths: [dbt/models]
+test-paths: [dbt/tests]
 seed-paths: [seeds]
 macro-paths: [macros]
 

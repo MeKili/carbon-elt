@@ -119,13 +119,18 @@ uv run mypy src
 │   ├── warehouse.py         # DuckDB schema and loading
 │   ├── assets.py            # Dagster assets
 │   └── pipeline.py          # End-to-end ELT run
-├── models/                  # dbt models
-│   ├── stg_*.sql            # Staging models
-│   ├── mart_*.sql           # Mart (analytics) models
-│   └── schema.yml           # dbt source/model definitions and tests
+├── dbt/models/              # dbt models
+│   ├── staging/             # Staging models (deduplicate, clean raw data)
+│   │   ├── stg_*.sql
+│   │   └── schema.yml
+│   ├── marts/               # Mart models (aggregates for analysis)
+│   │   ├── mart_*.sql
+│   │   └── schema.yml
+│   └── dbt_project.yml      # dbt configuration
+├── dbt/tests/               # dbt generic and singular tests
 ├── macros/                  # dbt macros (generic tests)
 ├── tests/                   # pytest test suite
-└── dbt_project.yml          # dbt configuration
+└── seeds/                   # Reference data
 ```
 
 ## Data
